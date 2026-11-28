@@ -1,4 +1,12 @@
-# cl-paip
+<p align="center"><img src="docs/assets/banner.png" alt="cl-paip: Common Lisp code from Peter Norvig's PAIP book, built with Nix on 7 Lisp systems" width="880"></p>
+
+<p align="center"><strong>Common Lisp code from Peter Norvig's PAIP book, built with Nix on 7 Lisp systems</strong></p>
+
+<p align="center"><a href="https://github.com/conao3/cl-paip/actions/workflows/test.yml"><img src="https://github.com/conao3/cl-paip/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://github.com/conao3/cl-paip/stargazers"><img src="https://img.shields.io/github/stars/conao3/cl-paip?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#features">Features</a> | <a href="#quick-start">Quick Start</a> | <a href="#supported-implementations">Supported Implementations</a> | <a href="#license">License</a></p>
+
+<h1>cl-paip</h1>
 
 A Common Lisp implementation of code and concepts from Peter Norvig's "Paradigms of Artificial Intelligence Programming" (PAIP). This project uses Nix for reproducible builds across multiple Common Lisp implementations.
 
