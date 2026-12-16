@@ -12,17 +12,22 @@ A Common Lisp implementation of code and concepts from Peter Norvig's "Paradigms
 
 ## Features
 
-- Pattern matching (`pat-match`) inspired by PAIP
+- Pattern matching (`pat-match`) and template substitution (`instantiate-pattern`) inspired by PAIP
 - Nix-based build system with support for 7 Common Lisp implementations
 - FiveAM test suite with code coverage support
 
 ## Quick Start
 
-Run the main program:
+Run the Fibonacci example or show its usage:
 
 ```sh
-nix run .#main-sbcl
+nix run .#main-sbcl -- 10
+# args: 10
+# fib(10) = 55
+nix run .#main-sbcl -- --help
 ```
+
+The example keeps the original base case: indices less than or equal to 2 return 1.
 
 Run tests:
 
@@ -43,6 +48,32 @@ Then load the project:
 (load (uiop:getenv "ASDF"))
 (require :paip)
 ```
+
+## Pattern Matching
+
+Use symbols beginning with `?` as variables. `pat-match` returns an association
+list of bindings, the special `no-bindings` value on success without bindings,
+or `nil` on failure. Repeated occurrences of a variable must match equal values.
+
+```lisp
+(let ((bindings (paip:pat-match '(?person needs (paip:?* ?items))
+                                '(alice needs a red book))))
+  (when bindings
+    (paip:instantiate-pattern '(request ?person ?items) bindings)))
+;; => (REQUEST ALICE (A RED BOOK))
+```
+
+In list patterns, `(paip:?* ?var)` matches zero or more elements and
+`(paip:?+ ?var)` matches one or more elements. Both take the shortest matching
+prefix of a proper list. `(paip:?? ?var)` tries one element first and leaves the
+variable unbound if it instead matches zero. For single values, use
+`(paip:?is ?var predicate)`, `paip:?or`, `paip:?and`, and `paip:?not`.
+Use `(paip:?if form)` as a list element for a guard; it evaluates Lisp code
+with the bindings found so far. Only use guards and predicates you trust.
+
+`instantiate-pattern` substitutes variables in nested and dotted templates.
+An unbound variable stays in the template, a variable bound to `nil` becomes
+`nil`, and substituted values are not processed again.
 
 ## Supported Implementations
 
@@ -94,10 +125,4 @@ This project uses ASDF's package-inferred-system. Source code is in `src/` and t
 
 Inspired by [Comamoca/nix-template](https://github.com/Comamoca/scaffold/tree/main/cl-nix) (CC0 1.0).
 
-MIT No Attribution
-
-Copyright 2024 Masaya Taniguchi
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+This project is licensed under the [Apache License 2.0](LICENSE).
