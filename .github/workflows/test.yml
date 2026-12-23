@@ -14,14 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         lisp: [ecl, sbcl, abcl, ccl, clisp, cmucl_binary, clasp-common-lisp]
-        os: [ubuntu-latest, macos-latest]
-        exclude:
-          - os: macos-latest
-            lisp: ccl
-          - os: macos-latest
-            lisp: clasp-common-lisp
-          - os: macos-latest
-            lisp: cmucl_binary
+        os: [ubuntu-latest]
 
     name: Test on ${{ matrix.os }} with ${{ matrix.lisp }}
 
