@@ -35,6 +35,18 @@ Run tests:
 nix run .#test-sbcl
 ```
 
+Write an SBCL coverage report to `coverage/` from the repository root:
+
+```sh
+nix run .#coverage-sbcl
+```
+
+Check the flake and its overlay:
+
+```sh
+nix flake check
+```
+
 Start an interactive REPL:
 
 ```sh
@@ -109,13 +121,14 @@ let
     ];
   };
 in
-  # Use pkgs.paip-sbcl or pkgs.sbcl.paip
+  # Use pkgs.paip-sbcl or
+  # pkgs.sbcl.withPackages (ps: [ ps.paip ])
 ```
 
 The overlay provides:
 
 - `pkgs.paip-<impl>` - Executables (e.g., `pkgs.paip-sbcl`)
-- `pkgs.<impl>.paip` - Libraries (e.g., `pkgs.sbcl.paip`)
+- `pkgs.<impl>.pkgs.paip` - Libraries (e.g., `pkgs.sbcl.pkgs.paip`), also available through `pkgs.<impl>.withPackages`
 
 ## Project Structure
 

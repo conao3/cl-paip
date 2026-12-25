@@ -16,9 +16,6 @@
                       current (+ previous current))
             finally (return current))))
 
-(defun hello ()
-  (print "asdf"))
-
 (defconstant fail nil)
 
 (defvar no-bindings '((t . t)))
@@ -152,27 +149,39 @@
 
 (defun pat-match (pattern input &optional (bindings no-bindings))
   "Return an association list of bindings, NO-BINDINGS, or NIL on failure."
-  (cond ((eq bindings fail) fail)
-        ((variable-p pattern)
-         (match-variable pattern input bindings))
-        ((and (atom pattern) (equal pattern input)) bindings)
-        ((segment-pattern-p pattern)
-         (segment-matcher pattern input bindings))
-        ((single-pattern-p pattern)
-         (single-matcher pattern input bindings))
-        ((and (consp pattern) (consp input))
-         (pat-match (rest pattern) (rest input)
-                    (pat-match (first pattern) (first input)
-                               bindings)))
-        (t fail)))
+  ;; Iterate along the list so that its length does not consume control stack.
+  (loop
+    (cond ((eq bindings fail) (return fail))
+          ((variable-p pattern)
+           (return (match-variable pattern input bindings)))
+          ((and (atom pattern) (equal pattern input)) (return bindings))
+          ((segment-pattern-p pattern)
+           (return (segment-matcher pattern input bindings)))
+          ((single-pattern-p pattern)
+           (return (single-matcher pattern input bindings)))
+          ((and (consp pattern) (consp input))
+           (setf bindings (pat-match (first pattern) (first input) bindings)
+                 pattern (rest pattern)
+                 input (rest input)))
+          (t (return fail)))))
 
 (defun instantiate-pattern (template bindings)
   "Substitute bound pattern variables in TEMPLATE without examining their values."
   (if (or (null bindings) (eq bindings no-bindings))
       template
-      (labels ((walk (part)
-                 (cond ((consp part)
-                        (cons (walk (car part)) (walk (cdr part))))
+      (labels ((walk-list (part)
+                 ;; Iterate along the list so that its length does not consume
+                 ;; control stack.
+                 (let* ((head (list (walk (car part))))
+                        (last head))
+                   (loop for tail = (cdr part) then (cdr tail)
+                         while (consp tail)
+                         do (setf (cdr last) (list (walk (car tail)))
+                                  last (cdr last))
+                         finally (setf (cdr last) (walk tail)))
+                   head))
+               (walk (part)
+                 (cond ((consp part) (walk-list part))
                        ((variable-p part)
                         (let ((binding (get-binding part bindings)))
                           (if binding (binding-val binding) part)))

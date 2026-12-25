@@ -8,7 +8,38 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  flake-check:
+    name: Check flake and coverage
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32.1.1
+
+      - name: Check flake
+        run: nix flake check --print-build-logs
+
+      - name: Check coverage report
+        run: |
+          nix run .#coverage-sbcl
+          grep -q 'paip\.lisp' coverage/cover-index.html
+
   test:
     strategy:
       fail-fast: false
@@ -20,14 +51,19 @@ jobs:
 
     runs-on: ${{ matrix.os }}
 
+    timeout-minutes: 30
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Nix
         uses: cachix/install-nix-action@v32.1.1
-        with:
-          nix_path: nixpkgs=channel:nixos-unstable
 
       - name: Run Nix Test
         run: nix run .#test-${{ matrix.lisp }}
+
+      - name: Run example
+        run: nix run .#main-${{ matrix.lisp }} -- 10 | grep -xF 'fib(10) = 55'

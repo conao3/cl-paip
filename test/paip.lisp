@@ -95,6 +95,19 @@
   (is (equal '(?x datum) (instantiate-pattern '(?x datum) no-bindings)))
   (is (equal '(?x datum) (instantiate-pattern '(?x datum) nil))))
 
+(test long-lists
+  (let* ((size 200000)
+         (data (make-list size :initial-element 'a)))
+    (is (eq no-bindings (pat-match (copy-list data) data)))
+    (let ((bindings (pat-match (append data '(?x)) (append data '(z)))))
+      (is (equal '((?x . z)) bindings))
+      (let ((result (instantiate-pattern (append data '(?x . ?x)) bindings)))
+        (is (eq 'z (car (last result))))
+        (is (eq 'z (cdr (last result))))
+        (is (= (1+ size) (loop for tail = result then (cdr tail)
+                               while (consp tail) count t)))))
+    (is (null (pat-match (append data '(b)) (append data '(c)))))))
+
 (defun invoke-cli (args)
   (let ((*standard-output* (make-string-output-stream))
         (*error-output* (make-string-output-stream)))

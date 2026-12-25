@@ -8,7 +8,7 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [ flake-parts.flakeModules.easyOverlay ];
       systems = [ "x86_64-linux" "aarch64-darwin" ];
-      perSystem = { config, pkgs, lib, system, ... }:
+      perSystem = { config, final, pkgs, lib, system, ... }:
         let
           ############ Settings ############
           ## Project name
@@ -63,8 +63,8 @@
             mainExe = pkgs.writeShellScriptBin pname ''
               export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}
               ${lisp'}/bin/${lisp'.meta.mainProgram} ${extraArgs} ${evalFlag} '(require "asdf")' ${evalFlag} "$(cat <<EOF
-                (let* ((_ (asdf:load-system :${pname}))
-                       (component (asdf:find-system :${pname}))
+                (let* ((component (progn (asdf:load-system :${pname})
+                                         (asdf:find-system :${pname})))
                        (entry-point (asdf/system:component-entry-point component))
                        (function (uiop:ensure-function entry-point)))
                   (funcall function)
@@ -130,11 +130,16 @@
             };
             program = pkgs.writeShellScriptBin "${pname}-coverage" ''
               export CL_SOURCE_REGISTRY=$PWD
+              # An empty cache makes ASDF compile every project file with coverage
+              # and keeps instrumented files out of the user cache.
+              XDG_CACHE_HOME=$(mktemp -d) || exit 1
+              export XDG_CACHE_HOME
+              trap 'rm -rf "$XDG_CACHE_HOME"' EXIT
               ${lisp}/bin/${lisp.meta.mainProgram} --noinform --disable-debugger <<EOF
                 (require "asdf")
                 (require :sb-cover)
                 (declaim (optimize sb-cover:store-coverage-data))
-                (asdf:compile-system :paip :force t)
+                (asdf:load-system :${pname})
                 (declaim (optimize (sb-cover:store-coverage-data 0)))
                 (asdf:test-system :${pname})
                 (sb-cover:report "coverage/")
@@ -213,13 +218,34 @@
           devPackages = impl:
             pkgs.${impl}.withPackages (ps: lispLibs pkgs.${impl});
           overlays = impl: {
-            ${impl} = pkgs.${impl}.withOverrides
-              (self: super: { ${pname} = config.packages."lib-${impl}"; });
-            "${pname}-${impl}" = config.packages."main-${impl}";
+            ${impl} = if isAvailable impl then
+              pkgs.${impl}.withOverrides
+              (self: super: { ${pname} = config.packages."lib-${impl}"; })
+            else
+              pkgs.${impl};
+            "${pname}-${impl}" = config.packages."main-${impl}" or (throw
+              "${pname}: ${impl} is not available on ${system}");
           };
         in {
-          overlayAttrs =
-            builtins.listToAttrs (builtins.map overlays availableLispImpls);
+          # The attribute names must not depend on pkgs: Nixpkgs needs them to
+          # evaluate any package, including the Lisp implementations.
+          overlayAttrs = lib.mergeAttrsList (builtins.map overlays lispImpls);
+          checks = lib.optionalAttrs (isAvailable "sbcl") {
+            overlay-sbcl = let
+              lisp = final.sbcl.withPackages (ps: [ ps.${pname} ]);
+            in pkgs.runCommand "${pname}-overlay-sbcl" { } ''
+              export HOME=$TMPDIR
+              ${final."${pname}-sbcl"}/bin/${pname} 10 > actual
+              ${lisp}/bin/sbcl --noinform --non-interactive \
+                --eval '(require "asdf")' \
+                --eval '(asdf:load-system :${pname})' \
+                --eval '(format t "~&lib: ~a~%" (uiop:symbol-call :${pname} :fib 10))' \
+                >> actual
+              grep -qxF 'fib(10) = 55' actual
+              grep -qxF 'lib: 55' actual
+              touch $out
+            '';
+          };
           devShells.default = pkgs.mkShell {
             inherit LD_LIBRARY_PATH;
             shellHook = ''
