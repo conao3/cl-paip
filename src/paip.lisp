@@ -9,12 +9,17 @@
   "Return the Fibonacci value, keeping the original base case of 1 for N <= 2."
   (if (<= n 2)
       1
-      (loop with previous = 1
-            with current = 1
-            repeat (- (ceiling n) 2)
-            do (psetf previous current
-                      current (+ previous current))
-            finally (return current))))
+      (labels ((fib-pair (k)
+                 ;; Fast doubling returns F(k) and F(k+1).
+                 (if (zerop k)
+                     (values 0 1)
+                     (multiple-value-bind (a b) (fib-pair (ash k -1))
+                       (let ((even (* a (- (* 2 b) a)))
+                             (odd (+ (* a a) (* b b))))
+                         (if (oddp k)
+                             (values odd (+ even odd))
+                             (values even odd)))))))
+        (values (fib-pair (ceiling n))))))
 
 (defconstant fail nil)
 
@@ -30,9 +35,6 @@
 
 (defun binding-val (binding)
   (cdr binding))
-
-(defun lookup (var bindings)
-  (binding-val (get-binding var bindings)))
 
 (defun extend-bindings (var val bindings)
   (cons (cons var val)

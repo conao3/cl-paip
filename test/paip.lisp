@@ -25,6 +25,7 @@
 (test fib-compatibility-and-large-index
   (is (= 1 (fib -3) (fib 0) (fib 1) (fib 2)))
   (is (= 3 (fib 7/2)))
+  (is (equal '(5) (multiple-value-list (fib 4.1d0))))
   (is (= 354224848179261915075 (fib 100))))
 
 (test literal-and-variable-matching
