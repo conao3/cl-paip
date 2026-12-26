@@ -1,0 +1,37 @@
+{
+  "base": "8b2ee7e025e07e4f3c81b30f335a338c57af8427",
+  "environment": "Codex Cloud Debian 13, SBCL 2.5.2.debian, FiveAM 1.4.3, ASDF source registry includes checkout and dependencies",
+  "command": "sbcl --noinform --non-interactive --eval '(require :asdf)' --eval '(asdf:test-system :paip)'",
+  "method": "One unmeasured compile and warm-up, then fresh processes with warm ASDF cache. Python perf_counter_ns includes startup and exit.",
+  "runs": 10,
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "tests_per_run": 11,
+  "checks_passed_per_run": 76,
+  "skipped": 0,
+  "failures": 0,
+  "observed_flakes": 0,
+  "wall_seconds": [
+    0.508538,
+    0.33243,
+    0.350418,
+    0.356679,
+    0.364777,
+    0.298524,
+    0.300582,
+    0.352943,
+    0.29854,
+    0.338749
+  ],
+  "median_seconds": 0.3445835
+}

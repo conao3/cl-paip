@@ -1,0 +1,20 @@
+ASDF paip 0.1.0 (program-op entry paip:main), paip/test (FiveAM :paip)
+Package PAIP/SRC/PAIP, nickname PAIP
+13 external symbols
+
+MAIN () -> exits with CLI status
+FIB (n) -> Fibonacci number, 1 for n <= 2, ceiling otherwise as index
+PAT-MATCH (pattern input &optional (bindings no-bindings)) -> alist, NO-BINDINGS or NIL
+INSTANTIATE-PATTERN (template bindings) -> substituted template
+NO-BINDINGS special variable, initial value ((T . T))
+Single operators ?IS ?OR ?AND ?NOT
+Segment operators ?* ?+ ?? ?IF
+
+paip INTEGER [extra ...] prints arguments and result, status 0
+paip --help or -h prints usage, status 0
+Missing or invalid integer prints diagnostic and usage to stderr, status 2
+
+Nix apps main-<impl>, test-<impl>, coverage-sbcl
+Packages main-<impl>, lib-<impl>
+Default overlay paip-<impl>, <impl>.pkgs.paip
+Implementations where available abcl sbcl ecl ccl clisp cmucl_binary clasp-common-lisp

@@ -1,0 +1,55 @@
+{
+  "base": "8b2ee7e025e07e4f3c81b30f335a338c57af8427",
+  "stage": 1,
+  "files": [
+    "src/paip.lisp",
+    "test/paip.lisp",
+    "paip.asd",
+    "rename.sh",
+    "flake.nix",
+    ".envrc",
+    ".github/workflows/test.yml",
+    ".github/workflows/ci-macos.yml"
+  ],
+  "cannot_fail_tests": [],
+  "fixed_sleeps": [],
+  "confirmed_runtime_bugs": [],
+  "findings": [
+    {
+      "id": "S1",
+      "category": "unused helper",
+      "location": "src/paip.lisp:34-35",
+      "evidence": "LOOKUP has no callers in the checkout and is private. Its NIL result conflates a missing key with a NIL binding. Check external internal-symbol use before removal."
+    },
+    {
+      "id": "S2",
+      "category": "thin wrappers",
+      "location": "src/paip.lisp:28-32",
+      "evidence": "GET-BINDING and BINDING-VAL forward to ASSOC and CDR. Verify whether the PAIP teaching vocabulary warrants both names before inlining."
+    },
+    {
+      "id": "S3",
+      "category": "duplicate dispatch",
+      "location": "src/paip.lisp:59-80,158-161",
+      "evidence": "Each successful pattern predicate returns a handler which PAT-MATCH discards. The matcher looks it up again. Preserve the different argument lists when testing a single lookup."
+    },
+    {
+      "id": "S4",
+      "category": "legacy script",
+      "location": "rename.sh:3-6",
+      "evidence": "The project is already named paip. No build or workflow calls this template script. Its global replacement still changes the fibonacci-cli test name at test/paip.lisp:118. Confirm any scaffolding use before retirement."
+    },
+    {
+      "id": "S5",
+      "category": "duplicate build logic",
+      "location": "flake.nix:56-62,75-85,88-94,115-125",
+      "evidence": "Both packaging modes repeat mainLib, the wrapped Lisp and the ASDF test launcher. Compare generated derivations across implementations before sharing these definitions."
+    },
+    {
+      "id": "S6",
+      "category": "repetitive comments",
+      "location": "flake.nix:14-23",
+      "evidence": "Project name and Source directory restate pname and src. Check whether these labels serve as template navigation."
+    }
+  ]
+}
