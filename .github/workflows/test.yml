@@ -32,6 +32,11 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v32.1.1
 
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+
       - name: Check flake
         run: nix flake check --print-build-logs
 
@@ -61,6 +66,11 @@ jobs:
 
       - name: Install Nix
         uses: cachix/install-nix-action@v32.1.1
+
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: nix-test-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
 
       - name: Run Nix Test
         run: nix run .#test-${{ matrix.lisp }}
